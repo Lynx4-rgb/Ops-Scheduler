@@ -3047,11 +3047,12 @@ function renderDailyColumn(dateStr, dayIdx, startH, endH){
   });
 
   let progressBarHtml = '';
-  if(startH===4 || startH===13){
+  if(startH===13){
+    // one overall bar for the whole day, sitting at the end of the day under the PM column
     const dayCompletion = computeDayCompletion(dateStr);
-    const total = startH===4 ? dayCompletion.amTotal : dayCompletion.pmTotal;
-    const pct = total ? Math.round((startH===4 ? dayCompletion.amDone : dayCompletion.pmDone)/total*100) : 0;
-    const label = startH===4 ? 'AM Completion' : 'PM Completion';
+    const total = dayCompletion.amTotal + dayCompletion.pmTotal;
+    const pct = total ? Math.round((dayCompletion.amDone + dayCompletion.pmDone)/total*100) : 0;
+    const label = 'Day Completion';
     progressBarHtml = `<div class="half-day-progress">
       <div class="half-day-progress-label">${label}</div>
       <div class="half-day-progress-track"><div class="half-day-progress-fill" style="width:${pct}%;background:${pct>=100?'#3ddc5a':completionColor(pct)};"></div></div>
@@ -5568,12 +5569,7 @@ function openBulkImportModal(){
   document.getElementById('modal-root').innerHTML = `<div class="modal-back" onclick="if(event.target===this) closeModal()">
     <div class="modal">
       <h2>Import Tasks from File</h2>
-      <p>Upload a <strong>.xlsx</strong>, <strong>.csv</strong>, or <strong>.txt</strong> file with a header row, one task per row. Column order doesn't matter — only the header names do (not case-sensitive):</p>
-      <p class="assumption-note">
-        <strong>Name</strong> (required) &middot; <strong>Category</strong> (Self, Purchasing, Ezystor, Family, UBTH, or BWL Rota) &middot;
-        <strong>Work Type</strong> (Hack, Proactive, or General) &middot; <strong>Priority</strong> (A, B, C, or D) &middot; <strong>Time</strong> (minutes)<br/>
-        Only "Name" is required — any missing column falls back to a sensible default (Category: Self, Work Type: Hack, Priority: D, Time: 30m), which you can adjust per-row afterward with the click-to-edit fields in the table.
-      </p>
+      <div class="field-row"><button class="btn btn-ghost btn-small" onclick="downloadTaskTemplate()">📄 Download Excel template</button></div>
       <div class="field-row"><label>Choose File</label><input type="file" id="import-file-input" accept=".xlsx,.csv,.txt,text/csv,text/plain"/></div>
       <div class="modal-actions">
         <button class="btn btn-ghost btn-small" onclick="closeModal()">Cancel</button>
@@ -5581,6 +5577,38 @@ function openBulkImportModal(){
       </div>
     </div>
   </div>`;
+}
+const TASK_TEMPLATE_HEADERS = ['Name','Category','Work Type','Priority','Time'];
+function buildTaskTemplateWorkbook(XLSX){
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([TASK_TEMPLATE_HEADERS]);
+  ws['!cols'] = [{wch:46},{wch:14},{wch:14},{wch:10},{wch:10}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Tasks');
+  const guide = XLSX.utils.aoa_to_sheet([
+    ['Column','Allowed values'],
+    ['Name','Required - the task description'],
+    ['Category', CATS.map(c=>CAT_LABEL[c]).join(', ')],
+    ['Work Type','Hack, Proactive, General'],
+    ['Priority','A, B, C, D'],
+    ['Time','Minutes (e.g. 30)'],
+    [],
+    ['Only the "Tasks" sheet is imported. Only Name is required; blank columns use the defaults (Category: Self, Work Type: Hack, Priority: D, Time: 30).']
+  ]);
+  guide['!cols'] = [{wch:14},{wch:60}];
+  XLSX.utils.book_append_sheet(wb, guide, 'Guide');
+  return wb;
+}
+function downloadTaskTemplate(){
+  ensureXlsxLoaded().then(XLSX=>{
+    XLSX.writeFile(buildTaskTemplateWorkbook(XLSX), 'MAXA-task-import-template.xlsx');
+  }).catch(()=>{
+    // offline / library blocked: fall back to a CSV with the same columns
+    const blob = new Blob([TASK_TEMPLATE_HEADERS.join(',')+'\r\n'], {type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'MAXA-task-import-template.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  });
 }
 function matchCategoryInput(val){
   if(!val) return null;
@@ -6368,12 +6396,9 @@ function renderCharts(){
   const weekDates = [];
   for(let i=0;i<7;i++) weekDates.push(addDaysISO(baseSunday, i));
   const weekHasFutureDates = weekDates.some(d=>d>today0);
-  const amPmMode = state._chartsAmPmMode || 'split';
   const weekDayStats = weekDates.map(d=>{
     const c = computeDayCompletion(d);
-    const amPct = c.amTotal ? Math.round(c.amDone/c.amTotal*100) : 0;
-    const pmPct = c.pmTotal ? Math.round(c.pmDone/c.pmTotal*100) : 0;
-    return {dateStr:d, label:shortDate(d), amPct, pmPct, combinedPct: combinedPctFor(d)};
+    return {dateStr:d, label:shortDate(d), combinedPct: combinedPctFor(d)};
   });
 
   html += `<div class="charts-row">
@@ -6385,18 +6410,11 @@ function renderCharts(){
           <button class="btn btn-small btn-ghost" ${weekHasFutureDates?'disabled':''} onclick="state._chartsWeekOffset=${chartsWeekOffset+1};renderCharts()">▶</button>
         </div>
       </div>
-      <div class="period-pill-row">
-        <div class="period-pill ${amPmMode==='split'?'active':''}" onclick="state._chartsAmPmMode='split';renderCharts()">AM / PM Split</div>
-        <div class="period-pill ${amPmMode==='combined'?'active':''}" onclick="state._chartsAmPmMode='combined';renderCharts()">Combined</div>
-      </div>
-      ${amPmMode==='split'
-        ? renderAxisDualBars(weekDayStats.map(d=>({label:d.label, amPct:d.amPct, pmPct:d.pmPct})))
-        : renderAxisBars(weekDayStats.map(d=>({label:d.label, value:d.combinedPct, color:completionColor(d.combinedPct)})))}
-      ${amPmMode==='split' ? `<p class="assumption-note"><span class="vbar-axis-swatch" style="background:var(--amber);"></span> AM &nbsp; <span class="vbar-axis-swatch" style="background:var(--cyan);"></span> PM</p>` : ''}
+      ${renderAxisBars(weekDayStats.map(d=>({label:d.label, value:d.combinedPct, color:completionColor(d.combinedPct)})))}
     </div>
     <div class="card charts-row-half">
       <h2>Average Completion — Last 7 Days</h2>
-      <p class="assumption-note">The average of each day's combined (AM+PM) completion rate across the last 7 calendar days, including any day with nothing scheduled as 0%.</p>
+      <p class="assumption-note">The average of each day's overall completion rate across the last 7 calendar days, including any day with nothing scheduled as 0%.</p>
       ${(()=>{
         const last7 = []; for(let i=6;i>=0;i--) last7.push(dateNDaysAgo(i));
         const pcts = last7.map(d=>combinedPctFor(d));
