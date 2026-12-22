@@ -7645,6 +7645,8 @@ function openSettingsModal(){
       <p class="assumption-note">Pulls today's (or whichever day you're currently viewing) Outlook items in again — handy if you've deleted one by mistake and want it back. Won't duplicate anything already on the schedule.</p>
       <div class="field-row" style="margin-top:16px;"><label>Field Ledger — Evening Schedule Sync</label></div>
       <div class="field-row"><label>Field Ledger Repo (e.g. yourname/Field-Ledger)</label><input id="settings-fieldledger-repo" value="${escAttr(state.settings.fieldLedgerRepo||'')}" placeholder="yourname/Field-Ledger" onchange="state.settings.fieldLedgerRepo=this.value.trim();saveState();"/></div>
+      <div class="field-row"><label>GitHub token for the shared mission statement</label><input id="settings-fieldledger-token" type="password" autocomplete="off" value="${escAttr(opsFlToken())}" placeholder="The same token Field Ledger uses" onchange="try{localStorage.setItem(OPS_FL_TOKEN_KEY,this.value.trim())}catch(e){}"/></div>
+      <p class="assumption-note">Links the daily mission statement with Field Ledger: complete it in either app and the other one lets you straight in. Kept only on this device, never in your exported data.</p>
       <p class="assumption-note">Reads <code>field-ledger-progress.json</code> from that repo and pulls that day's 20:00–21:00 evening items into the Daily Sitrep. Checks automatically at 12:00, 14:00, 16:00, 18:00, and 20:00 each day (only while the app is open) — or pull the latest version manually any time below.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-small" style="background:var(--fieldledger);color:#fff;" onclick="closeModal();syncFieldLedgerEvening(currentDateForDaily()||todayISO());">🔄 Sync Evening Now</button>
@@ -7820,6 +7822,8 @@ function saveSettings(){
   if(supabaseKeyEl) state.settings.supabaseAnonKey = supabaseKeyEl.value.trim();
   const flRepoEl = document.getElementById('settings-fieldledger-repo');
   if(flRepoEl) state.settings.fieldLedgerRepo = flRepoEl.value.trim();
+  const flTokEl = document.getElementById('settings-fieldledger-token');
+  if(flTokEl){ try{ localStorage.setItem(OPS_FL_TOKEN_KEY, flTokEl.value.trim()); }catch(e){} }
   captureReminderEdits();
   saveState(); closeModal();
 }
@@ -7979,6 +7983,65 @@ function checkMissionGate(){
   if(document.getElementById('mission-gate')) return; // already showing
   if(!missionGateNeeded()) return;
   showMissionGate();
+  checkSharedMission();   // already sworn in Field Ledger today? then let you straight in
+}
+
+/* ================= SHARED MISSION STATEMENT (with Field Ledger) =================
+   Both apps read and write mission.json in the Field Ledger repo:
+   { date:'YYYY-MM-DD', at:<ms>, device:'phone'|'laptop', app:'Field Ledger'|'Ops Scheduler' }
+   Reading works without a token on a public repo; writing needs the GitHub token from Settings. */
+const OPS_FL_TOKEN_KEY = 'ops_fl_gh_token';
+function opsFlToken(){ try{ return localStorage.getItem(OPS_FL_TOKEN_KEY) || ''; }catch(e){ return ''; } }
+function opsDeviceName(){ return (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 700)) ? 'phone' : 'laptop'; }
+function sharedMissionApiUrl(repo){ return `https://api.github.com/repos/${repo}/contents/mission.json`; }
+async function readSharedMissionFile(){
+  const repo = normalizeRepoString(state.settings.fieldLedgerRepo);
+  if(!repo) return null;
+  const tok = opsFlToken();
+  try{
+    if(tok){
+      const r = await fetch(sharedMissionApiUrl(repo), {headers:{Accept:'application/vnd.github+json', Authorization:'Bearer '+tok}, cache:'no-store'});
+      if(!r.ok) return null;
+      const j = await r.json();
+      return JSON.parse(decodeURIComponent(escape(atob((j.content||'').replace(/\n/g,'')))));
+    }
+    const r = await fetch(`https://raw.githubusercontent.com/${repo}/main/mission.json?t=${Date.now()}`, {cache:'no-store'});
+    return r.ok ? await r.json() : null;
+  }catch(e){ return null; }
+}
+async function checkSharedMission(){
+  if(window._sharedMissionChecking) return;
+  window._sharedMissionChecking = true;
+  try{
+    const m = await readSharedMissionFile();
+    if(!m || m.date !== todayISO() || !missionGateNeeded()) return;
+    state.settings.lastMissionDate = todayISO();
+    state.settings.lastMissionSource = m;
+    saveState();
+    const gate = document.getElementById('mission-gate');
+    const box = gate ? gate.querySelector('.mission-box') : null;
+    if(!gate || !box){ if(gate) gate.remove(); setMissionInert(false); return; }
+    const t = new Date(m.at || Date.now()), hm = String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+    box.classList.add('mission-box-done');
+    box.innerHTML = `<div class="mission-tick-wrap"><svg class="mission-tick" viewBox="0 0 52 52" aria-hidden="true"><circle class="mission-tick-circle" cx="26" cy="26" r="23" fill="none"/><path class="mission-tick-check" fill="none" d="M14 27 l8 8 l16 -17"/></svg><div class="mission-done-text">Already completed in ${escHtml(m.app||'Field Ledger')} at ${hm}${m.device ? ' on your '+escHtml(m.device) : ''}</div></div>`;
+    setTimeout(()=>{ gate.classList.add('mission-gate-out'); }, 1900);
+    setTimeout(()=>{ gate.remove(); setMissionInert(false); }, 2200);
+  } finally { window._sharedMissionChecking = false; }
+}
+async function shareMissionWithFieldLedger(){
+  const repo = normalizeRepoString(state.settings.fieldLedgerRepo), tok = opsFlToken();
+  if(!repo || !tok) return;
+  const headers = {Accept:'application/vnd.github+json', Authorization:'Bearer '+tok};
+  try{
+    let sha;
+    const g = await fetch(sharedMissionApiUrl(repo), {headers, cache:'no-store'});
+    if(g.ok) sha = (await g.json()).sha;
+    const rec = { date: todayISO(), at: Date.now(), device: opsDeviceName(), app: 'Ops Scheduler' };
+    const body = { message:'Mission statement completed (Ops Scheduler)', content: btoa(unescape(encodeURIComponent(JSON.stringify(rec)))) };
+    if(sha) body.sha = sha;
+    const p = await fetch(sharedMissionApiUrl(repo), {method:'PUT', headers:{...headers, 'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    if(!p.ok) console.warn('Could not share the mission statement with Field Ledger (HTTP '+p.status+')');
+  }catch(e){ console.warn('Could not share the mission statement with Field Ledger', e); }
 }
 function showMissionGate(){
   const lines = missionLines();
@@ -8186,6 +8249,7 @@ function completeMissionLine(i, lines){
 function finishMission(){
   state.settings.lastMissionDate = todayISO();
   saveState();
+  shareMissionWithFieldLedger();
   const gate = document.getElementById('mission-gate');
   const box = gate ? gate.querySelector('.mission-box') : null;
   if(!gate || !box){ if(gate) gate.remove(); setMissionInert(false); return; }
