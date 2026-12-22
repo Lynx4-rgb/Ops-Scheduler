@@ -22,6 +22,7 @@
 
 
 
+
 :root{
   --bg-0:#101317;
   --bg-1:#171b20;
@@ -110,15 +111,7 @@ body{
 .hq-motto{
   flex:1;min-width:0;text-align:center;font-style:italic;font-size:11px;
   font-family:var(--font-body,inherit);padding:0 20px;line-height:1.3;
-  background-image:linear-gradient(90deg, #b8bcc2 0%, #b8bcc2 42%, #ffffff 50%, #b8bcc2 58%, #b8bcc2 100%);
-  background-size:300% 100%;
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
-  animation:mottoShimmer 4s steps(120) infinite;
-  contain:paint;
-}
-@keyframes mottoShimmer{
-  0%{background-position:200% 0;}
-  100%{background-position:-100% 0;}
+  color:#b8bcc2;
 }
 .clock-block{text-align:right;font-family:var(--font-mono);color:var(--amber);}
 .clock-block .time{font-size:19px;font-weight:bold;letter-spacing:1px;}
@@ -380,12 +373,6 @@ select.cat-blank{color:var(--cat-blank-text);}
   background-position:left top;
   background-origin:border-box;
 }
-.task-box.urgent-box:not(.slot-done)::after{
-  content:'';position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:rgba(255,215,0,.14);opacity:0;will-change:opacity;
-  animation:urgentTint 1.8s ease-in-out infinite;
-}
-@keyframes urgentTint{0%,100%{opacity:0;}50%{opacity:1;}}
 .urgent-inner{height:100%;width:100%;display:flex;align-items:stretch;}
 .urgent-label{color:var(--amber);font-family:var(--font-head);font-size:8.5px;letter-spacing:1.5px;font-weight:900;display:block;text-transform:uppercase;}
 .tb-main{flex:1;display:flex;align-items:center;cursor:pointer;min-width:0;height:100%;padding:0 0 0 8px;touch-action:pan-y;user-select:none;position:relative;z-index:1;overflow:hidden;}
@@ -942,7 +929,7 @@ body[data-theme="light-sand"]{ --body-overlay: rgba(245,240,230,.92); }
 
 
 /* CPU: pause looping animations whenever the page is hidden or minimised */
-.page-hidden .hq-motto, .page-hidden .led, .page-hidden .task-box.urgent-box::after{animation-play-state:paused !important;}
+.page-hidden .led{animation-play-state:paused !important;}
 
 /* ---- PROJECTS ---- */
 .project-mode-btn{background:#3d5226;}
@@ -984,7 +971,7 @@ body[data-theme="light-sand"]{ --body-overlay: rgba(245,240,230,.92); }
   .mission-gate{background:rgba(8,10,14,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}
 }
 .mission-box{
-  width:min(430px,92vw);max-height:92vh;overflow-y:auto;box-sizing:border-box;
+  width:min(520px,92vw);max-height:92vh;overflow-y:auto;box-sizing:border-box;
   background:var(--bg-1);border:1px solid var(--amber);box-shadow:0 14px 60px rgba(0,0,0,.8);padding:20px 22px;
 }
 .mission-kicker{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--amber);font-family:var(--font-mono);margin-bottom:4px;}
@@ -1051,6 +1038,202 @@ body[data-theme="light-sand"]{ --body-overlay: rgba(245,240,230,.92); }
 .push-dir{display:flex;gap:8px;justify-content:center;margin:6px 0 4px;}
 .push-dir-btn{padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--bg-3);color:var(--text);font-weight:700;cursor:pointer;}
 .push-dir-btn.on{background:var(--amber);color:#000;border-color:var(--amber);}
+
+/* four-line mission statement */
+.mission-lines{display:flex;flex-direction:column;gap:8px;margin:4px 0 2px;}
+.mission-line{display:flex;align-items:center;gap:10px;min-height:38px;}
+.mission-line-no{flex:0 0 auto;width:18px;text-align:center;font-family:var(--font-mono);font-size:12px;color:var(--text-dim);}
+.mission-line-input{flex:1 1 auto;min-width:0;box-sizing:border-box;padding:8px 10px;background:var(--bg-0);color:var(--text);border:1px solid var(--line);font-family:inherit;font-size:15px;}
+.mission-line-input:focus{outline:none;border-color:var(--amber);}
+.mission-line.locked{opacity:.4;}
+.mission-line-text{flex:1 1 auto;min-width:0;color:var(--text);font-size:15px;line-height:1.3;overflow-wrap:anywhere;}
+.mission-key{display:inline-block;font-weight:400;color:var(--text);transform-origin:left bottom;transition:font-size .45s cubic-bezier(.34,1.4,.4,1),color .45s ease,font-weight .45s ease;}
+.mission-line.grown .mission-key{font-size:1.3em;font-weight:700;color:#3ddc5a;}
+.mission-tick-mini{flex:0 0 auto;width:24px;height:24px;}
+
+/* =====================================================================
+   MODERN REFRESH — visual polish only.
+   Same colours, same themes, same layout and behaviour: this layer only
+   softens shapes, adds depth and makes hovers / focus feel smooth.
+   (No looping animations on purpose, so it costs nothing while idle.)
+   ===================================================================== */
+:root{
+  --r-lg:14px; --r-md:10px; --r-sm:7px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --shadow-1:0 1px 2px rgba(0,0,0,.28), 0 6px 18px rgba(0,0,0,.18);
+  --shadow-2:0 2px 6px rgba(0,0,0,.32), 0 18px 48px rgba(0,0,0,.42);
+  --ring:0 0 0 3px rgba(242,169,0,.22);
+  --border:var(--line-soft);
+}
+body[data-theme="light-steel"], body[data-theme="light-sand"]{
+  --shadow-1:0 1px 2px rgba(30,40,50,.10), 0 6px 18px rgba(30,40,50,.08);
+  --shadow-2:0 2px 6px rgba(30,40,50,.14), 0 18px 44px rgba(30,40,50,.20);
+}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;}
+*{scrollbar-width:thin;scrollbar-color:var(--steel) transparent;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--steel);border-radius:8px;border:2px solid transparent;background-clip:padding-box;}
+::-webkit-scrollbar-thumb:hover{background-color:var(--text-dim);}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:4px;}
+
+/* ---------- header ---------- */
+.hq-header{
+  background:linear-gradient(180deg,var(--bg-2) 0%,var(--bg-1) 100%);
+  border-bottom:1px solid var(--line-soft);box-shadow:var(--shadow-1);
+}
+.hq-header::after{height:2px;bottom:-2px;background:linear-gradient(90deg,var(--amber) 0%,var(--amber) 55%,rgba(242,169,0,.35) 100%);opacity:1;}
+.hq-titles h1{letter-spacing:2.2px;}
+.clock-block .time{text-shadow:0 0 18px rgba(242,169,0,.22);}
+
+/* ---------- buttons ---------- */
+.btn{
+  border-radius:var(--r-sm);padding:9px 16px;letter-spacing:1.1px;
+  transition:background-color .18s var(--ease),border-color .18s var(--ease),color .18s var(--ease),box-shadow .18s var(--ease),transform .12s var(--ease);
+}
+.btn-small{padding:6px 12px;}
+.btn:not(.btn-accent):not(.btn-crit):not(.btn-red):not(.btn-ghost){
+  background:linear-gradient(180deg,var(--bg-3),var(--bg-2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.22);
+}
+.btn:hover{border-color:var(--steel);transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.28);}
+.btn:active{transform:translateY(0);box-shadow:none;}
+.btn-accent{background:linear-gradient(180deg,rgba(242,169,0,.16),rgba(242,169,0,.05));border-color:rgba(242,169,0,.75);}
+.btn-accent:hover{background:var(--amber);border-color:var(--amber);box-shadow:0 6px 20px rgba(242,169,0,.30);}
+.btn-crit:hover{box-shadow:0 6px 20px rgba(242,169,0,.30);}
+.btn-red{background:linear-gradient(180deg,rgba(192,57,43,.14),rgba(192,57,43,.04));}
+.btn-red:hover{box-shadow:0 6px 18px rgba(192,57,43,.30);}
+.btn-ghost{background:transparent;box-shadow:none;border-color:transparent;}
+.btn-ghost:hover{background:var(--bg-2);box-shadow:none;transform:none;}
+.hol-toggle-btn{border-radius:5px;transition:all .15s var(--ease);}
+
+/* ---------- tabs ---------- */
+.nav-tabs{gap:4px;border-bottom:1px solid var(--line-soft);}
+.nav-tab{
+  border-radius:var(--r-sm) var(--r-sm) 0 0;letter-spacing:1.5px;
+  transition:color .18s var(--ease),background-color .18s var(--ease),border-color .18s var(--ease);
+}
+.nav-tab:hover{background:rgba(128,138,150,.10);}
+.nav-tab.active{background:linear-gradient(180deg,rgba(242,169,0,.11),rgba(242,169,0,0));border-bottom-width:3px;}
+.nav-tab .count{border-radius:999px;padding:1px 7px;}
+.panel{animation:fadein .22s var(--ease);}
+
+/* ---------- cards ---------- */
+.card{border-radius:var(--r-lg);border-color:var(--line-soft);box-shadow:var(--shadow-1);}
+.card h2,.card h3{letter-spacing:1.5px;border-bottom-color:var(--line-soft);}
+.card h2::before{content:"";width:4px;height:18px;border-radius:3px;background:var(--amber);flex:0 0 auto;font-size:0;}
+.task-form-new{border-radius:var(--r-md);border-color:var(--line-soft);}
+.notes-box,.stat-box{border-radius:var(--r-md);}
+.stat-box{border-color:var(--line-soft);box-shadow:var(--shadow-1);background:linear-gradient(180deg,var(--bg-2),var(--bg-1));}
+
+/* ---------- daily sitrep ---------- */
+.daily-header .daytitle{letter-spacing:1.6px;}
+.daily-col{border-radius:var(--r-md);border-color:var(--line-soft);overflow:hidden;box-shadow:var(--shadow-1);}
+.daily-col-titlebar{background:linear-gradient(180deg,var(--bg-3),var(--bg-2));border-bottom-color:var(--line-soft);}
+.task-box{
+  border-radius:var(--r-sm);border-color:var(--line-soft);
+  transition:border-color .15s var(--ease),background-color .15s var(--ease),box-shadow .18s var(--ease),opacity .25s var(--ease);
+}
+.task-box:hover{border-color:var(--line);box-shadow:0 2px 10px rgba(0,0,0,.24);}
+.task-box.fixed-frozen:hover{box-shadow:none;}
+.tb-main .empty-hint{border-radius:999px;transition:color .15s var(--ease),border-color .15s var(--ease),background-color .15s var(--ease);}
+.tb-main:hover .empty-hint{background:rgba(242,169,0,.08);}
+.done-strip{transition:background-color .15s var(--ease),color .15s var(--ease);}
+.del-btn{transition:background-color .15s var(--ease),color .15s var(--ease);}
+.half-day-progress-track{border-radius:999px;overflow:hidden;}
+.half-day-progress-fill{border-radius:999px;transition:width .6s var(--ease),background-color .4s var(--ease);}
+
+/* ---------- forms ---------- */
+.tf-field input[type=text],.tf-field select,.tf-field input[type=date],
+.filters select,.filters input,.date-nav-row input[type=date],.sprint-search-input,
+.modal input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),.modal select,.modal textarea,
+.due-date-wrap input[type=text],.ov-addtask textarea,.ov-addtask select,.goal-editor textarea{
+  border-radius:var(--r-sm);
+  transition:border-color .15s var(--ease),box-shadow .15s var(--ease),background-color .15s var(--ease);
+}
+.tf-field input:focus,.tf-field select:focus,.filters select:focus,.filters input:focus,.date-nav-row input:focus,
+.sprint-search-input:focus,.modal input:focus,.modal select:focus,.modal textarea:focus,
+.due-date-wrap input:focus,.ov-addtask textarea:focus,.ov-addtask select:focus,.goal-editor textarea:focus{
+  outline:none;border-color:var(--amber);box-shadow:var(--ring);
+}
+.pri-opt,.wt-opt,.period-pill{border-radius:var(--r-sm);transition:background-color .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease),box-shadow .16s var(--ease);}
+.period-pill{border-radius:999px;}
+.pri-opt:hover,.wt-opt:hover{border-color:var(--steel);}
+.multistep-toggle{border-radius:var(--r-sm);}
+.goal-commit-btn,.quick-mode-btn,.goal-time-stepper,.ov-time-stepper{border-radius:var(--r-sm);}
+.goal-commit-btn{transition:background-color .16s var(--ease),color .16s var(--ease),box-shadow .16s var(--ease);}
+.slider-wrap input[type=range]{accent-color:var(--amber);}
+
+/* ---------- lists, tables, badges ---------- */
+.task-table th:first-child{border-top-left-radius:var(--r-sm);}
+.task-table th:last-child{border-top-right-radius:var(--r-sm);}
+.task-table td{transition:background-color .15s var(--ease);}
+.badge,.overdue-tag,.legend-chip{border-radius:6px;}
+.suggest-item,.flag-item{
+  border-radius:var(--r-sm);border-color:var(--line-soft);
+  transition:border-color .15s var(--ease),background-color .15s var(--ease),box-shadow .15s var(--ease);
+}
+.suggest-item:hover{background:var(--bg-3);border-color:var(--amber-dim);box-shadow:0 3px 12px rgba(0,0,0,.2);}
+.show-all-tasks-btn{border-radius:var(--r-sm);transition:color .15s var(--ease),background-color .15s var(--ease);}
+.show-all-tasks-btn:hover{background:rgba(242,169,0,.06);}
+.sprint-section,.sprint-task-row{border-radius:var(--r-sm);}
+.cat-picker-menu{border-radius:var(--r-md);box-shadow:var(--shadow-2);}
+.cat-picker-opt{transition:background-color .12s var(--ease);}
+
+/* ---------- charts ---------- */
+.chart-bar-track{border-radius:999px;overflow:hidden;}
+.chart-bar-fill{border-radius:999px;transition:width .5s var(--ease);}
+.vbar-fill,.vbar-fill-normal,.vbar-fill-overdue{border-radius:4px 4px 0 0;}
+.week-scroll{border-radius:var(--r-md);}
+
+/* ---------- floating things ---------- */
+.modal-back{background:rgba(6,8,10,.66);}
+.modal{border-radius:var(--r-lg);border-color:var(--line-soft);box-shadow:var(--shadow-2);}
+.modal.reminder{border-color:var(--amber);}
+#overlay{border-radius:var(--r-md);box-shadow:var(--shadow-2);overflow:hidden;}
+.toast-notice,.undo-toast{border-radius:var(--r-md);box-shadow:var(--shadow-2);}
+.undo-toast-btn{border-radius:6px;}
+.ctx-menu{box-shadow:var(--shadow-2);}
+.ctx-item{transition:background-color .12s var(--ease);}
+.mission-box{border-radius:var(--r-lg);box-shadow:var(--shadow-2);}
+.mission-line-input,.mission-diff{border-radius:var(--r-sm);}
+.mission-line-input{transition:border-color .15s var(--ease),box-shadow .15s var(--ease);}
+.mission-line-input:focus{box-shadow:var(--ring);}
+
+/* ---------- second pass: a bit more energy ---------- */
+.nav-tabs{gap:6px;padding:0 0 10px;border-bottom:1px solid var(--line-soft);}
+.nav-tab{border-radius:999px;padding:9px 20px;border:1px solid transparent;margin-bottom:0;}
+.nav-tab:hover{background:rgba(128,138,150,.12);}
+.nav-tab.active{
+  background:linear-gradient(180deg,rgba(242,169,0,.20),rgba(242,169,0,.08));
+  border:1px solid rgba(242,169,0,.55);box-shadow:0 4px 18px rgba(242,169,0,.14);
+}
+.card::before{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,rgba(242,169,0,0),rgba(242,169,0,.55),rgba(242,169,0,0));pointer-events:none;}
+.card{padding:20px;}
+.panel{animation:panelIn .26s var(--ease);}
+@keyframes panelIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+.quick-mode-toggle-row .quick-mode-btn{border-radius:var(--r-md);box-shadow:0 2px 8px rgba(0,0,0,.28);transition:box-shadow .16s var(--ease),filter .16s var(--ease);}
+.quick-mode-toggle-row .quick-mode-btn:hover{filter:brightness(1.1);box-shadow:0 6px 18px rgba(0,0,0,.36);}
+.quick-mode-toggle-row .quick-mode-btn.active,.quick-mode-toggle-row .quick-mode-btn.active:hover{box-shadow:inset 0 0 0 2px #fff,0 4px 14px rgba(0,0,0,.32);}
+.crit-entry,.crit-entry input,.crit-icon,.stepper,.stepper-btn,.custom-tick{border-radius:var(--r-sm);}
+.crit-entry input,.stepper input{transition:border-color .15s var(--ease),box-shadow .15s var(--ease);}
+.date-nav-row .btn{padding:8px 14px;}
+.daily-header .btn{padding:8px 14px;}
+.time-cell{transition:color .2s var(--ease),opacity .2s var(--ease);}
+.time-cell.current{text-shadow:0 0 12px rgba(242,169,0,.35);}
+.task-box.current{box-shadow:0 0 0 1px rgba(242,169,0,.35),0 4px 16px rgba(242,169,0,.10);}
+.task-box.overdue{box-shadow:0 0 0 1px rgba(192,57,43,.35);}
+.tb-main .tname{font-weight:550;}
+
+body[data-theme="light-steel"] .nav-tab.active, body[data-theme="light-sand"] .nav-tab.active{background:rgba(242,169,0,.12);box-shadow:0 3px 12px rgba(242,169,0,.12);}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important;}
+}
+
+/* Live Duty popup: hidden unless switched on in Settings (nothing is removed) */
+body.no-live-duty #overlay{display:none !important;}
+
 </style>
 </head>
 <body>
@@ -1063,7 +1246,6 @@ body[data-theme="light-sand"]{ --body-overlay: rgba(245,240,230,.92); }
         <div class="sub">Discipline &middot; Priority &middot; Execution</div>
       </div>
     </div>
-    <div class="hq-motto">You are someone who disciplines themself to continuously grow, to challenge the status quo, and to build and retain trust.</div>
     <div class="hq-right">
       <div class="clock-block">
         <div class="time" id="clock-time">--:--</div>
@@ -1112,6 +1294,7 @@ const SEED_TASKS = [];
 
 
 
+
 /* =========================================================
    MAXA OPS SCHEDULER — core logic v2
    Storage: window.storage (personal, shared=false)
@@ -1129,7 +1312,8 @@ const CAT_LABEL = {'':'—', Self:'Self', Purchasing:'Purchasing', Ezystor:'Ezys
 const WORK_TYPES = ['Hack','Proactive','General','Project'];
 const WT_LABEL = {Hack:'Hack work', Proactive:'Proactive work', General:'General', Project:'Project'};
 const PROJECT_GREEN = '#3d5226';
-const DEFAULT_MISSION = 'I am someone who is disciplined, who is continuously growing and always looking to build trust.';
+const DEFAULT_MISSION = 'I will build trust by taking responsibility,\nTake responsibility by showing maturity,\nShowing maturity through constant growth,\nConstant growth through discipline';
+const MISSION_VERSION = 2; // bump when the default statement changes: existing saved statements are replaced once
 function isProjectTask(t){ return !!t && t.workType==='Project'; }
 // A project subtask counts as 'on the calendar' if any live (not moved-on) slot or sub-item carries it, or it's already done.
 // Derived straight from the calendar, so deleting / moving / resizing a slot can never leave it out of sync.
@@ -1884,6 +2068,7 @@ function defaultState(){
     tabOrder: DEFAULT_TAB_ORDER.slice(),
     settings: {
       missionStatement: DEFAULT_MISSION,
+      missionVersion: MISSION_VERSION,
       lastMissionDate: null,
       email: '',
       theme: 'dark',
@@ -1999,6 +2184,11 @@ async function loadState(){
   if(!state.settings.holidayDates) state.settings.holidayDates = [];
   if(state.settings.missionStatement===undefined) state.settings.missionStatement = DEFAULT_MISSION; // '' (cleared on purpose) is respected
   if(state.settings.lastMissionDate===undefined) state.settings.lastMissionDate = null;
+  if(state.settings.missionVersion!==MISSION_VERSION){ // one-off switch to the new four-line statement
+    state.settings.missionStatement = DEFAULT_MISSION;
+    state.settings.missionVersion = MISSION_VERSION;
+    state.settings.lastMissionDate = null; // so the new statement is shown at the next open
+  }
   if(state.lastSeenVersion===undefined) state.lastSeenVersion = APP_VERSION-1;
   if(state.weekly && state.weekly.weeksData){
     Object.values(state.weekly.weeksData).forEach(wd=>{
@@ -3356,7 +3546,12 @@ function openSlotAssign(dateStr, slotKey){
     if(aOver && bOver){
       return new Date(a.dueDate+'T00:00:00') - new Date(b.dueDate+'T00:00:00'); // oldest due date first
     }
-    return rank[aPri]-rank[bPri]; // neither overdue — sort by A/B/C/D
+    const r = rank[aPri]-rank[bPri]; // neither overdue — sort by A/B/C/D
+    if(r) return r;
+    const ad = a.dueDate||'9999-12-31', bd = b.dueDate||'9999-12-31'; // same priority: the one due soonest (oldest) first
+    if(ad!==bd) return ad<bd ? -1 : 1;
+    const ac = a.created||'', bc = b.created||'';
+    return ac<bc ? -1 : ac>bc ? 1 : 0;
   });
 
   const rawCarryCandidates = findCarryForwardCandidates(dateStr);
@@ -3390,8 +3585,10 @@ function openSlotAssign(dateStr, slotKey){
   const dayIdx = new Date(dateStr+'T00:00:00').getDay();
   const isWeekday = dayIdx>=1 && dayIdx<=5;
   const showAll = !!window._showAllTasksOverride;
+  // weekday default = work categories, but an overdue task of ANY category is always offered (and sorts to the top)
+  const weekdayOk = t=> t.category==='Purchasing' || t.category==='Ezystor' || isOverdueTask(t);
   if(isWeekday && !showAll){
-    eligible = eligible.filter(t=> t.category==='Purchasing' || t.category==='Ezystor');
+    eligible = eligible.filter(weekdayOk);
   }
 
   const dueDateNote = t=>{
@@ -3457,7 +3654,7 @@ function openSlotAssign(dateStr, slotKey){
       ${window._quickAddMode==='sprint' ? (()=>{
         let rawSprintPool = state.tasks.filter(t=> !isProjectTask(t) && !usedTaskIds.has(t.id) && !carryTaskIds.has(t.id));
         if(isWeekday && !showAll){
-          rawSprintPool = rawSprintPool.filter(t=> t.category==='Purchasing' || t.category==='Ezystor');
+          rawSprintPool = rawSprintPool.filter(weekdayOk);
         }
         const gapMinutes = computeAvailableGapMinutes(d, h, m);
         window._sprintMaxGap = gapMinutes;
@@ -3720,9 +3917,9 @@ function renderMultiSlot(dateStr, gridRowIdx, slotKey, slot, isHead){
       : `<div class="multi-toggle-sitrep-empty"></div>`;
     const delBtn = `<button class="del-btn" onclick="deleteSubItem('${dateStr}','${slotKey}','${sub.id}')">✕</button>`;
     const nameLabel = sub.critical ? `<div class="tname" title="${escAttr(name)}">${sub.duration>15?'<span class="urgent-label">URGENT</span> ':''}${escHtml(name)} · ${sub.duration}m</div>` : `<div class="tname" title="${escAttr(name)}">${escHtml(name)} · ${sub.duration}m</div>`;
-    const innerContent = `<div class="tb-main" style="cursor:default;"><div class="tb-main-row">${nameLabel}</div></div><div class="tb-actions">${multiToggleBtn}${doneBtn}${delBtn}</div>`;
+    const innerContent = `<div class="tb-main" style="cursor:default;" onpointerdown="startTaskDrag(event,'${dateStr}','${slotKey}','${sub.id}')"><div class="tb-main-row">${nameLabel}</div></div><div class="tb-actions">${multiToggleBtn}${doneBtn}${delBtn}</div>`;
     const content = sub.critical ? `<div class="urgent-inner">${innerContent}</div>` : innerContent;
-    boxesHtml += `<div class="task-box${boxClass}${doneClass}" style="position:absolute;top:${top}px;height:${height}px;left:0;right:0;margin:0 5px;box-sizing:border-box;">${content}</div>`;
+    boxesHtml += `<div class="task-box${boxClass}${doneClass}" data-subid="${sub.id}" style="position:absolute;top:${top}px;height:${height}px;left:0;right:0;margin:0 5px;box-sizing:border-box;">${content}</div>`;
     cursor += sub.duration;
   });
   const usedMinutes = (slot.padMin||0) + slot.subItems.reduce((sum,s)=>sum+s.duration,0);
@@ -4063,10 +4260,10 @@ function clearDay(dateStr){
 function closeModal(){ document.getElementById('modal-root').innerHTML=''; window._showAllTasksOverride = false; window._quickAddMode = null; window._projectPick = null; window._editingSubtaskId = null; window._editingProjSubId = null; }
 
 /* ---- drag & drop (long-press on touch, click-drag on desktop) ---- */
-function startTaskDrag(ev, dateStr, slotKey){
+function startTaskDrag(ev, dateStr, slotKey, subId){
   if(window._dragState) return;
   const startX = ev.clientX, startY = ev.clientY;
-  const ds = {dateStr, slotKey, startX, startY, dragging:false, timer:null};
+  const ds = {dateStr, slotKey, subId:subId||null, startX, startY, dragging:false, timer:null};
   window._dragState = ds;
   ds.timer = setTimeout(()=>{
     ds.dragging = true;
@@ -4110,8 +4307,89 @@ function onDragPointerUp(ev){
   if(target){
     const toKey = target.getAttribute('data-slotkey');
     const toDate = target.getAttribute('data-datestr');
-    if(toDate===ds.dateStr && toKey!==ds.slotKey) trySwapOrMove(ds.dateStr, ds.slotKey, toKey);
+    if(toDate===ds.dateStr && toKey!==ds.slotKey){
+      if(ds.subId) moveSubItem(ds.dateStr, ds.slotKey, ds.subId, toKey);
+      else trySwapOrMove(ds.dateStr, ds.slotKey, toKey);
+    }
   }
+}
+
+/* ---- moving a 5 / 10 minute task to another slot ----
+   A small task lives inside a 15-minute row (or inside the short gap above a pushed-down task). It can go to:
+   an empty 15-minute row, a partly used row, or a short gap - as long as the free minutes there are enough. */
+function subDestInfo(dateStr, toKey, minutes){
+  const d = ensureDaily(dateStr);
+  const ex = d.slots[toKey];
+  if(ex && ex.occupiedBy) return {ok:false, msg:'That row is covered by a longer task.'};
+  if(ex && !ex.isMulti) return {ok:false, msg:'That row already has a task in it.'};
+  let limit, used, head = null;
+  if(ex){ limit = ex.limit||15; used = (ex.padMin||0) + ex.subItems.reduce((n,x)=>n+x.duration,0); head = ex.headOf ? {limit:ex.limit, pad:ex.padMin||0} : null; }
+  else if(isHeadKey(toKey)){
+    const g = headGeometry(dateStr, toKey.slice(0,-1));
+    if(!g) return {ok:false, msg:'There is no free gap there any more.'};
+    limit = g.limit; used = g.pad; head = g;
+  } else { limit = 15; used = 0; }
+  const free = limit - used;
+  if(free < minutes) return {ok:false, free, msg:'That spot only has '+free+' minute'+(free===1?'':'s')+' free, so a '+minutes+'-minute task will not fit.'};
+  return {ok:true, free, limit, used, head};
+}
+function subStartMinute(toKey, used){
+  const p = parseSlotKey(toKey.replace(/h$/,''));
+  return p.h*60 + p.m + (used||0);
+}
+function fmtMinuteOfDay(t){ return fmtHM(Math.floor(t/60), t%60); }
+function moveSubItem(dateStr, fromKey, subId, toKey){
+  const d = ensureDaily(dateStr);
+  const from = d.slots[fromKey];
+  if(!from || !from.isMulti) return false;
+  const sub = from.subItems.find(x=>x.id===subId);
+  if(!sub || toKey===fromKey) return false;
+  const info = subDestInfo(dateStr, toKey, sub.duration);
+  if(!info.ok){ showNotice('Cannot Move', info.msg); return false; }
+  from.subItems = from.subItems.filter(x=>x.id!==subId);
+  if(from.subItems.length===0 && !from.padMin) delete d.slots[fromKey];
+  if(!d.slots[toKey]){
+    d.slots[toKey] = info.head
+      ? { isMulti:true, subItems:[], headOf:toKey.slice(0,-1), limit:info.head.limit, ...(info.head.pad?{padMin:info.head.pad}:{}) }
+      : { isMulti:true, subItems:[] };
+  }
+  d.slots[toKey].subItems.push(sub);
+  saveState(); closeModal(); renderDaily();
+  showToast('Moved to '+fmtMinuteOfDay(subStartMinute(toKey, info.used)));
+  return true;
+}
+function smallMoveTargets(dateStr, fromKey, minutes){
+  const d = ensureDaily(dateStr), out = [];
+  quarters().forEach(q=>{
+    [q.key, q.key+'h'].forEach(k=>{
+      if(k===fromKey) return;
+      if(isHeadKey(k) && !(d.slots[k] || (d.slots[q.key] && d.slots[q.key].pushOffset>0))) return;
+      const info = subDestInfo(dateStr, k, minutes);
+      if(info.ok) out.push({key:k, start:subStartMinute(k, info.used), free:info.free, head:isHeadKey(k), partly:info.used>0});
+    });
+  });
+  out.sort((a,b)=>a.start-b.start);
+  return out;
+}
+function openSmallMovePicker(dateStr, fromKey, subId){
+  const d = ensureDaily(dateStr), from = d.slots[fromKey];
+  const sub = from && from.isMulti ? from.subItems.find(x=>x.id===subId) : null;
+  if(!sub) return;
+  const task = sub.taskId ? (state.tasks.find(t=>t.id===sub.taskId) || state.archive.find(t=>t.id===sub.taskId)) : null;
+  const name = sub.critical ? sub.name : (task ? task.name : (sub.customText || sub.name || 'Task'));
+  let targets = smallMoveTargets(dateStr, fromKey, sub.duration);
+  if(dateStr===todayISO()){ const nd = new Date(), nowMin = nd.getHours()*60+nd.getMinutes(); targets = targets.filter(t=>t.start+t.free>nowMin); } // today: only places that are still ahead
+  const rows = targets.length ? targets.map(t=>`<div class="suggest-item" onclick="moveSubItem('${dateStr}','${fromKey}','${subId}','${t.key}')">
+      <div><div class="sname">${fmtMinuteOfDay(t.start)}</div><div class="smeta">${t.free} min free${t.head?' · short gap above a moved task':(t.partly?' · shares a 15-minute row':'')}</div></div>
+    </div>`).join('') : `<div class="empty-state">There is no free space for a ${sub.duration}-minute task anywhere else today.</div>`;
+  document.getElementById('modal-root').innerHTML = `<div class="modal-back" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <h2>Move ${sub.duration}-minute task</h2>
+      <p><strong>${escHtml(name)}</strong> — pick where it should go. Only places with enough free minutes are listed.</p>
+      <div class="suggest-list move-target-list">${rows}</div>
+      <div class="modal-actions"><button class="btn btn-ghost btn-small" onclick="closeModal()">Cancel</button></div>
+    </div>
+  </div>`;
 }
 function stripMeta(slot){
   const clone = Object.assign({}, slot);
@@ -4616,7 +4894,8 @@ function buildCtxItems(taskId, slotCtx){
   const active = t && state.tasks.some(x=>x.id===t.id);
   if(slotCtx){
     const s = slotCtx.slot;
-    if(pushCanStart(s) && !pushIsPad(s) && !isHeadKey(slotCtx.slotKey)) items.push({icon:'⇅', label:'Move tasks up / down…', action:()=>openPushDownPicker(slotCtx.dateStr, slotCtx.slotKey)});
+    if(slotCtx.subId) items.push({icon:'⇄', label:'Move to another slot…', action:()=>openSmallMovePicker(slotCtx.dateStr, slotCtx.slotKey, slotCtx.subId)});
+    else if(pushCanStart(s) && !pushIsPad(s) && !isHeadKey(slotCtx.slotKey)) items.push({icon:'⇅', label:'Move tasks up / down…', action:()=>openPushDownPicker(slotCtx.dateStr, slotCtx.slotKey)});
   }
   if(active){
     items.push({icon:'✎', label:'Edit task…', action:()=>openEditTaskModal(t.id)});
@@ -4627,7 +4906,7 @@ function buildCtxItems(taskId, slotCtx){
     items.push({icon:'✓', label:'Mark done', action:()=>completeTask(t.id)});
   }
   if(slotCtx && !pushIsPad(slotCtx.slot) && slotCtx.slot.source!=='weeklygoal' && slotCtx.slot.source!=='default'){
-    items.push({icon:'↩', label:'Remove from this day', action:()=>clearSlot({stopPropagation(){}}, slotCtx.dateStr, slotCtx.slotKey)});
+    items.push({icon:'↩', label:'Remove from this day', action:()=> slotCtx.subId ? deleteSubItem(slotCtx.dateStr, slotCtx.slotKey, slotCtx.subId) : clearSlot({stopPropagation(){}}, slotCtx.dateStr, slotCtx.slotKey)});
   }
   if(active) items.push({icon:'🗑', label:'Delete task…', action:()=>confirmDeleteTask(t.id)});
   if(t && !active) items.push({icon:'↺', label:'Restore to Task List', action:()=>restoreTask(t.id)});
@@ -4644,6 +4923,9 @@ document.addEventListener('contextmenu', e=>{
     if(slot && !slot.occupiedBy){
       slotCtx = {dateStr, slotKey, slot};
       taskId = slot.taskId || (slot.projectRef && slot.projectRef.taskId) || null;
+      const subEl = slot.isMulti ? e.target.closest('[data-subid]') : null;
+      const sub = subEl ? slot.subItems.find(x=>x.id===subEl.dataset.subid) : null;
+      if(sub){ slotCtx.subId = sub.id; taskId = sub.taskId || (sub.projectRef && sub.projectRef.taskId) || null; slotCtx.subName = sub.critical ? sub.name : (sub.customText || sub.name || ''); }
     }
   }
   if(!slotCtx){
@@ -4655,7 +4937,7 @@ document.addEventListener('contextmenu', e=>{
   if(items.length===0) return;
   e.preventDefault();
   const t = taskId ? ctxFindTask(taskId) : null;
-  openCtxMenu(e.clientX, e.clientY, items, t ? t.name : (slotCtx ? pushBlockName(slotCtx.slot) : ''));
+  openCtxMenu(e.clientX, e.clientY, items, t ? t.name : (slotCtx ? (slotCtx.subName || pushBlockName(slotCtx.slot)) : ''));
 });
 document.addEventListener('click', e=>{ if(!e.target.closest('#ctx-menu')) closeCtxMenu(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeCtxMenu(); });
@@ -7298,6 +7580,17 @@ function setTheme(id){
 }
 function applyStoredTheme(){
   document.body.setAttribute('data-theme', state.settings.theme || 'dark');
+  applyLiveDutyVisibility();
+}
+// The Live Duty popup is switched off by default but fully kept: tick the box in Settings to bring it back
+function applyLiveDutyVisibility(){
+  document.body.classList.toggle('no-live-duty', !(state.settings && state.settings.showLiveDuty));
+}
+function setLiveDuty(on){
+  state.settings.showLiveDuty = !!on;
+  applyLiveDutyVisibility();
+  saveState();
+  if(on && typeof renderOverlay==='function') renderOverlay();
 }
 
 function openSettingsModal(){
@@ -7306,7 +7599,7 @@ function openSettingsModal(){
     <div class="modal">
       <h2>⚙ Settings</h2>
       <div class="field-row"><label>Reminder Email</label><input id="settings-email" value="${escAttr(state.settings.email)}"/></div>
-      <div class="field-row"><label>Daily Mission Statement — retype it from memory the first time you open the app each day; small typos are forgiven (clear it to switch the popup off)</label><textarea id="settings-mission" rows="3">${escHtml(state.settings.missionStatement||'')}</textarea></div>
+      <div class="field-row"><label>Daily Mission Statement — one line per row. You retype each line from memory the first time you open the app each day, and it must be exact (capital letters and punctuation are ignored). Clear it to switch the popup off</label><textarea id="settings-mission" rows="5">${escHtml(state.settings.missionStatement||'')}</textarea></div>
       <div class="field-row"><label>Send Weekly-Plan Reminders At</label></div>
       <div id="settings-reminders-list">
         ${state.settings.reminders.map((r,i)=>`
@@ -7333,6 +7626,8 @@ function openSettingsModal(){
       <div class="theme-swatch-row">
         ${THEMES.map(t=>`<div class="theme-swatch ${((state.settings.theme||'dark')===t.id)?'active':''}" style="background:${t.preview};" title="${t.label}" onclick="setTheme('${t.id}')"></div>`).join('')}
       </div>
+      <div class="field-row" style="margin-top:16px;"><label>Live Duty Popup</label>
+        <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text);cursor:pointer;"><input type="checkbox" ${state.settings.showLiveDuty?'checked':''} onchange="setLiveDuty(this.checked)"/> Show the Live Duty popup (bottom-right)</label></div>
       <div class="field-row" style="margin-top:16px;"><label>Outlook Connection (works standalone, e.g. on GitHub Pages)</label></div>
       <p class="assumption-note">
         ${outlookSyncMode()==='github-file' ? '✓ Reading from your GitHub repo\'s outlook-events.json — kept fresh by your Claude Cowork scheduled task.' : ''}
@@ -7514,7 +7809,7 @@ function saveSettings(){
   const emailEl = document.getElementById('settings-email');
   if(emailEl && emailEl.value.trim()) state.settings.email = emailEl.value.trim();
   const missionEl = document.getElementById('settings-mission');
-  if(missionEl) state.settings.missionStatement = missionEl.value.trim();
+  if(missionEl) state.settings.missionStatement = missionEl.value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).join('\n');
   const msIdEl = document.getElementById('settings-ms-client-id');
   if(msIdEl) state.settings.msClientId = msIdEl.value.trim();
   const repoEl = document.getElementById('settings-github-repo');
@@ -7667,6 +7962,7 @@ function showWhatsNewModal(changes){
 /* ================= DAILY MISSION STATEMENT GATE ================= */
 // Spacing is normalised for display; the actual check (missionMatch) is tolerant of small typos.
 function normMission(s){ return String(s||'').replace(/\s+/g,' ').trim(); }
+function missionLines(){ return String(state.settings && state.settings.missionStatement || '').split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean); }
 function missionGateNeeded(){
   const stmt = normMission(state.settings && state.settings.missionStatement);
   return !!stmt && state.settings.lastMissionDate !== todayISO();
@@ -7685,22 +7981,27 @@ function checkMissionGate(){
   showMissionGate();
 }
 function showMissionGate(){
+  const lines = missionLines();
+  window._missionIdx = 0;
   const gate = document.createElement('div');
   gate.id = 'mission-gate';
   gate.className = 'mission-gate';
   gate.innerHTML = `<div class="mission-box" role="dialog" aria-modal="true" aria-labelledby="mission-title">
     <div class="mission-kicker">${escHtml(DAYS[new Date().getDay()])} · ${escHtml(fmtDMY(todayISO()))}</div>
     <h2 id="mission-title">Your Mission Statement</h2>
-    <p>Before you start today, type out your mission statement.</p>
-    <textarea id="mission-input" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Type it here..."></textarea>
+    <p>Before you start today, type it out from memory, one line at a time. Press Enter after each line.</p>
+    <div class="mission-lines">${lines.map((l,i)=>`<div class="mission-line ${i===0?'active':'locked'}" id="mission-line-${i}"><span class="mission-line-no">${i+1}</span><input type="text" class="mission-line-input" id="mission-input-${i}" ${i===0?'':'disabled'} spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Line ${i+1}..."/></div>`).join('')}</div>
     <div id="mission-msg" class="mission-msg"></div>
     <div class="mission-actions"><button class="btn btn-accent" onclick="submitMission()">Continue</button></div>
   </div>`;
   document.body.appendChild(gate);
   setMissionInert(true);
-  const ta = document.getElementById('mission-input');
-  ta.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); submitMission(); } }); // Enter submits; no line breaks needed
-  ta.focus();
+  lines.forEach((l,i)=>{
+    const inp = document.getElementById('mission-input-'+i);
+    inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); submitMission(); } });
+  });
+  const first = document.getElementById('mission-input-0');
+  if(first) first.focus();
 }
 // Compare letters only: capitals, punctuation, spacing and accents are ignored.
 function missionLetters(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''); }
@@ -7814,24 +8115,87 @@ function missionFeedbackHtml(typedRaw, targetRaw, r){
     <div class="mission-diff">${diff}</div>
     ${an.hint ? `<div class="mission-hint">${hintLabel} <strong>“${escHtml(an.hint)}”</strong></div>` : ''}`;
 }
+// ---- Four-line mission statement: each line is checked on its own, and must be exact ----
+// Exact means: the same words in the same order. Capitals, punctuation and accents are ignored; nothing else is forgiven.
+const MISSION_KEYS = ['responsibility','maturity','constant growth','discipline'];
+function missionWords(raw){ return missionTokens(raw).map(t=>t.letters.join('')); }
+function missionLineCheck(typedRaw, targetRaw){
+  const a = missionWords(typedRaw), b = missionWords(targetRaw);
+  const ok = a.length>0 && a.length===b.length && a.every((w,i)=>w===b[i]);
+  let isUnfinished = false;
+  if(!ok && a.length>0 && a.length<=b.length){
+    isUnfinished = a.every((w,i)=> i<a.length-1 ? w===b[i] : b[i].startsWith(w));
+  }
+  return {ok, isUnfinished};
+}
+// The word that closes each line (responsibility / maturity / constant growth / discipline) is the one that grows and changes colour
+function missionKeyRange(line){
+  const low = line.toLowerCase(); let best = null;
+  MISSION_KEYS.forEach(k=>{ const p = low.lastIndexOf(k); if(p>=0 && (!best || p>best[0])) best = [p, p+k.length]; });
+  if(!best){ const m = line.match(/([A-Za-z0-9'’-]+)[^A-Za-z0-9]*$/); if(m) best = [m.index, m.index+m[1].length]; }
+  return best;
+}
+function missionLineHtml(line){
+  const r = missionKeyRange(line);
+  if(!r) return escHtml(line);
+  return escHtml(line.slice(0,r[0])) + '<span class="mission-key">' + escHtml(line.slice(r[0],r[1])) + '</span>' + escHtml(line.slice(r[1]));
+}
+function missionLineFeedbackHtml(typedRaw, targetRaw, chk, idx){
+  const an = missionAnalyse(typedRaw, targetRaw);
+  const anyMark = an.typedWords.some(w=>w.bad) || Object.keys(an.gapAfter).length>0;
+  if(chk.isUnfinished) delete an.gapAfter[an.typedWords.length-1];
+  const gap = '<span class="gap" title="a word is missing here">⟨ ? ⟩</span>';
+  let diff = '';
+  if(an.gapAfter[-1]) diff += gap + ' ';
+  diff += an.typedWords.map((w,i)=> (w.bad?`<span class="bad">${escHtml(w.raw)}</span>`:escHtml(w.raw)) + (an.gapAfter[i] ? ' '+gap : '')).join(' ');
+  let title, hint = '';
+  if(chk.isUnfinished){ title = `Line ${idx+1} so far so good — it looks unfinished.`; if(an.hint) hint = `It carries on: <strong>“${escHtml(an.hint)}”</strong>`; }
+  else if(!anyMark){ title = `Line ${idx+1}: the letters are right but the words are split wrongly — check the spaces between words.`; hint = `It should read: <strong>“${escHtml(targetRaw)}”</strong>`; }
+  else { title = `Line ${idx+1} isn't right. Here's where it goes wrong:`; if(an.hint) hint = `It should read: <strong>“${escHtml(an.hint)}”</strong>`; }
+  return `<div class="mission-msg-title">${title}</div>`
+    + (chk.isUnfinished && !anyMark ? '' : `<div class="mission-diff">${diff}</div>`)
+    + (hint ? `<div class="mission-hint">${hint}</div>` : '');
+}
 function submitMission(){
-  const ta = document.getElementById('mission-input'), msg = document.getElementById('mission-msg');
-  if(!ta || !msg) return;
-  if(!normMission(ta.value)){ msg.textContent = 'Type your mission statement to continue.'; return; }
-  const r = missionMatch(ta.value, state.settings.missionStatement);
-  if(r.ok){
-    state.settings.lastMissionDate = todayISO();
-    saveState();
-    const gate = document.getElementById('mission-gate');
-    const box = gate ? gate.querySelector('.mission-box') : null;
-    if(!gate || !box){ if(gate) gate.remove(); setMissionInert(false); return; }
+  const lines = missionLines();
+  const i = window._missionIdx || 0;
+  const inp = document.getElementById('mission-input-'+i), msg = document.getElementById('mission-msg');
+  if(!inp || !msg || i>=lines.length) return;
+  if(!normMission(inp.value)){ msg.textContent = 'Type line '+(i+1)+' to continue.'; return; }
+  const chk = missionLineCheck(inp.value, lines[i]);
+  if(!chk.ok){ msg.innerHTML = missionLineFeedbackHtml(inp.value, lines[i], chk, i); return; }
+  msg.innerHTML = '';
+  completeMissionLine(i, lines);
+}
+function completeMissionLine(i, lines){
+  const row = document.getElementById('mission-line-'+i);
+  if(row){
+    row.className = 'mission-line done';
+    row.innerHTML = `<span class="mission-line-no">${i+1}</span><span class="mission-line-text">${missionLineHtml(lines[i])}</span><svg class="mission-tick mission-tick-mini" viewBox="0 0 52 52" aria-hidden="true"><circle class="mission-tick-circle" cx="26" cy="26" r="23" fill="none"/><path class="mission-tick-check" fill="none" d="M14 27 l8 8 l16 -17"/></svg>`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ row.classList.add('grown'); })); // the word grows and changes colour
+  }
+  window._missionIdx = i+1;
+  if(i+1 < lines.length){
+    const nextRow = document.getElementById('mission-line-'+(i+1)), nextInp = document.getElementById('mission-input-'+(i+1));
+    if(nextRow) nextRow.classList.replace('locked','active');
+    if(nextInp){ nextInp.disabled = false; nextInp.focus(); }
+    return;
+  }
+  finishMission();
+}
+function finishMission(){
+  state.settings.lastMissionDate = todayISO();
+  saveState();
+  const gate = document.getElementById('mission-gate');
+  const box = gate ? gate.querySelector('.mission-box') : null;
+  if(!gate || !box){ if(gate) gate.remove(); setMissionInert(false); return; }
+  const btn = box.querySelector('.mission-actions'); if(btn) btn.style.visibility = 'hidden';
+  setTimeout(()=>{ // let the last word finish growing before the big tick
     box.classList.add('mission-box-done');
     box.innerHTML = `<div class="mission-tick-wrap"><svg class="mission-tick" viewBox="0 0 52 52" aria-hidden="true"><circle class="mission-tick-circle" cx="26" cy="26" r="23" fill="none"/><path class="mission-tick-check" fill="none" d="M14 27 l8 8 l16 -17"/></svg><div class="mission-done-text">Mission statement complete</div></div>`;
     setTimeout(()=>{ gate.classList.add('mission-gate-out'); }, 1250);
     setTimeout(()=>{ gate.remove(); setMissionInert(false); }, 1550);
-    return;
-  }
-  msg.innerHTML = missionFeedbackHtml(ta.value, state.settings.missionStatement, r);
+  }, 1100);
 }
 
 async function init(){
@@ -7851,6 +8215,7 @@ async function init(){
   checkMissionGate(); // first look of the day
 }
 document.addEventListener('DOMContentLoaded', init);
+
 
 
 
