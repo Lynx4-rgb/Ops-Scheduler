@@ -52,7 +52,6 @@
   --cat-claude:#c1622f;
   --wt-hack:#7a1f1f;
   --wt-proactive:#0e6b64;
-  --wt-frog:#586b2c;
   --comp-0:#5c1414;
   --comp-20:#c0392b;
   --comp-40:#d6791e;
@@ -312,7 +311,6 @@ body{
 .cat-locked{background:repeating-linear-gradient(45deg, var(--steel) 0 6px, #48525c 6px 12px);}
 .catbar-wt-hack{background:var(--wt-hack);}
 .catbar-wt-proactive{background:var(--wt-proactive);}
-.catbar-wt-frog{background:var(--wt-frog);}
 select.cat-blank{color:var(--cat-blank-text);}
 
 .legend-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:11px;color:var(--text-dim);}
@@ -1236,22 +1234,6 @@ body[data-theme="light-steel"] .nav-tab.active, body[data-theme="light-sand"] .n
 /* Live Duty popup: hidden unless switched on in Settings (nothing is removed) */
 body.no-live-duty #overlay{display:none !important;}
 
-/* ---------- Choose Type ---------- */
-.wt-choose{flex:3;}
-.wt-project{flex:1;}
-.ct-modal{width:min(420px,92vw);}
-.ct-progress{display:flex;align-items:center;gap:6px;margin:2px 0 12px;font-family:var(--font-head);font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-dim);}
-.ct-progress span:last-child{margin-left:6px;}
-.ct-dot{width:28px;height:4px;border-radius:3px;background:var(--line);transition:background-color .2s ease;}
-.ct-dot.done{background:var(--amber-dim);}
-.ct-dot.on{background:var(--amber);}
-.ct-q{font-size:15px;line-height:1.5;color:var(--text);margin:4px 0 18px;}
-.ct-btn-row{display:flex;gap:10px;}
-.ct-btn-row .btn{flex:1;padding:13px 0;font-size:14px;letter-spacing:1.5px;}
-.ct-btn-row .btn.ct-picked{border-color:var(--amber);color:var(--amber);}
-.ct-foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;}
-.ct-msg{font-size:14px;line-height:1.5;color:var(--text);background:var(--bg-0);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:var(--r-sm);padding:12px 14px;margin:4px 0 6px;}
-
 </style>
 </head>
 <body>
@@ -1327,8 +1309,8 @@ const CHANGELOG = {
 };
 const URGENT_EXCLAIM_HTML = '<span class="urgent-exclaim"><span class="urgent-exclaim-bar"></span><span class="urgent-exclaim-dot"></span></span>';
 const CAT_LABEL = {'':'—', Self:'Self', Purchasing:'Purchasing', Ezystor:'Ezystor', Family:'Family', UBTH:'UBTH', BWLRota:'BWL Rota', Claude:'Claude'};
-const WORK_TYPES = ['Hack','Proactive','Frog','General','Project'];
-const WT_LABEL = {Hack:'Hack work', Proactive:'Proactive work', Frog:'Eat your frog', General:'General', Project:'Project'};
+const WORK_TYPES = ['Hack','Proactive','General','Project'];
+const WT_LABEL = {Hack:'Hack work', Proactive:'Proactive work', General:'General', Project:'Project'};
 const PROJECT_GREEN = '#3d5226';
 const DEFAULT_MISSION = 'I will build trust by taking responsibility,\nTake responsibility by showing maturity,\nShowing maturity through constant growth,\nConstant growth through discipline';
 const MISSION_VERSION = 2; // bump when the default statement changes: existing saved statements are replaced once
@@ -1396,19 +1378,9 @@ const PRI_RANK = {A:0,B:1,C:2,D:3};
 
 function getWorkTypeConstraint(h,m){
   const mins = h*60+m;
-  if(mins>=390 && mins<480) return 'Frog';       // 06:30–08:00  Eat your frog
-  if(mins>=480 && mins<660) return 'Hack';       // 08:00–11:00  Hackwork (inboxes, KPIs, purchasing run)
-  if(mins>=660 && mins<720) return 'Proactive';  // 11:00–12:00  Proactive colour, strip has no text (see wtStripUnlabelled)
-  if(mins>=720 && mins<780) return 'Hack';       // 12:00–13:00  unchanged
-  if(mins>=780 && mins<1020) return 'Proactive'; // 13:00–17:00  unchanged
+  if(mins>=390 && mins<780) return 'Hack';       // 06:30–13:00
+  if(mins>=780 && mins<1020) return 'Proactive'; // 13:00–17:00
   return null;
-}
-function wtStripUnlabelled(h,m){ const mins=h*60+m; return mins>=660 && mins<720; }
-// Does a task of work type `taskWt` belong in a window of type `winWt`?  General fits anywhere; Eat your frog is a kind of Proactive work, so it also fits Proactive windows.
-function wtFits(taskWt, winWt){
-  if(!winWt || !taskWt || taskWt==='General') return true;
-  if(taskWt===winWt) return true;
-  return taskWt==='Frog' && winWt==='Proactive';
 }
 
 function getFixedBlock(dayIdx, h){
@@ -2212,10 +2184,6 @@ async function loadState(){
   if(!state.settings.holidayDates) state.settings.holidayDates = [];
   if(state.settings.missionStatement===undefined) state.settings.missionStatement = DEFAULT_MISSION; // '' (cleared on purpose) is respected
   if(state.settings.lastMissionDate===undefined) state.settings.lastMissionDate = null;
-  if(state.settings.workTypeReset!==1){ // one-off: every existing task becomes General (projects keep their Project type, which they need to work)
-    [state.tasks, state.archive].forEach(list=>(list||[]).forEach(t=>{ if(t && t.workType!=='Project') t.workType = 'General'; }));
-    state.settings.workTypeReset = 1;
-  }
   if(state.settings.missionVersion!==MISSION_VERSION){ // one-off switch to the new four-line statement
     state.settings.missionStatement = DEFAULT_MISSION;
     state.settings.missionVersion = MISSION_VERSION;
@@ -3184,11 +3152,10 @@ function renderDailyColumn(dateStr, dayIdx, startH, endH){
   const groups = [];
   qs.forEach((q,idx)=>{
     const wt = getWorkTypeConstraint(q.h, q.m) || '';
-    const unlabelled = !!wt && wtStripUnlabelled(q.h, q.m);
-    if(groups.length && groups[groups.length-1].wt===wt && groups[groups.length-1].unlabelled===unlabelled){
+    if(groups.length && groups[groups.length-1].wt===wt){
       groups[groups.length-1].count++;
     } else {
-      groups.push({wt, unlabelled, start:idx, count:1});
+      groups.push({wt, start:idx, count:1});
     }
   });
 
@@ -3196,7 +3163,7 @@ function renderDailyColumn(dateStr, dayIdx, startH, endH){
   groups.forEach(g=>{
     const barClass = g.wt ? 'catbar-wt-'+g.wt.toLowerCase() : 'cat-blank';
     inner += `<div class="catbar-block ${barClass}" style="grid-row:${g.start+1} / span ${g.count};grid-column:1;">
-      ${(g.wt && !g.unlabelled) ? `<span class="catlabel">${WT_LABEL[g.wt]}</span>` : ''}
+      ${g.wt ? `<span class="catlabel">${WT_LABEL[g.wt]}</span>` : ''}
     </div>`;
   });
 
@@ -3566,7 +3533,7 @@ function openSlotAssign(dateStr, slotKey){
   });
   goalsForWeek(weekKeyFor(dateStr)).forEach(g=>{ if(g && g.taskId) usedTaskIds.add(g.taskId); });
   const wtConstraint = getWorkTypeConstraint(h,m);
-  let eligible = state.tasks.filter(t=> !isProjectTask(t) && !usedTaskIds.has(t.id) && wtFits(t.workType, wtConstraint));
+  let eligible = state.tasks.filter(t=> !isProjectTask(t) && !usedTaskIds.has(t.id) && (!wtConstraint || t.workType===wtConstraint || t.workType==='General'));
   const rank = {A:0,B:1,C:2,D:3};
   const today0 = new Date(); today0.setHours(0,0,0,0);
   const isOverdueTask = t => t.dueDate && new Date(t.dueDate+'T00:00:00') < today0;
@@ -3599,7 +3566,7 @@ function openSlotAssign(dateStr, slotKey){
     if(!c.taskId) return true; // freeform/critical carried items have no work type to filter by
     const t = state.tasks.find(x=>x.id===c.taskId) || state.archive.find(x=>x.id===c.taskId);
     if(!t) return true;
-    return wtFits(t.workType, wtConstraint);
+    return t.workType===wtConstraint || t.workType==='General';
   });
   carryCandidates.sort((a,b)=>{
     const aw = a.source==='weeklygoal' ? 0 : 1;
@@ -3640,7 +3607,7 @@ function openSlotAssign(dateStr, slotKey){
   let html = `<div class="modal-back" onclick="if(event.target===this) closeModal()">
     <div class="modal">
       <h2>Assign Slot — ${fmtHM(h,m)}</h2>
-      <p>${wtConstraint?`Work type: <strong>${WT_LABEL[wtConstraint]}</strong> only (${wtConstraint==='Proactive'?'Eat your frog and General':'General'} tasks also allowed)`:'Open — any work type'}</p>
+      <p>${wtConstraint?`Work type: <strong>${WT_LABEL[wtConstraint]}</strong> only (General tasks also allowed)`:'Open — any work type'}</p>
 
       ${hasReschedule ? `
       <div class="crit-section-label" style="margin-top:4px;">🔁 Reschedule — missed or conflicted</div>
@@ -4567,7 +4534,7 @@ function autoFillDay(dateStr){
         const q = allQ[idx];
         if(d.slots[q.key]){ ok=false; break; }
         const wtConstraint = getWorkTypeConstraint(q.h, q.m);
-        if(!wtFits(task.workType, wtConstraint)){ ok=false; break; }
+        if(wtConstraint && task.workType && task.workType!=='General' && wtConstraint!==task.workType){ ok=false; break; }
       }
       if(ok){
         writeSpanBlock(dateStr, startQ.key, task.time, {taskId:task.id});
@@ -5579,7 +5546,7 @@ function addFlaggedEvent(dateStr, i){
 }
 
 /* ================= TASK ROSTER ================= */
-let newTaskDraft = {time:30, priority:'B', category:'Self', workType:null, multiStep:false, due:null, subtasks:[]}; // workType stays empty until the Choose Type questions are answered
+let newTaskDraft = {time:30, priority:'B', category:'Self', workType:'Hack', multiStep:false, due:null, subtasks:[]};
 
 function renderRoster(){
   const panel = document.getElementById('panel-roster');
@@ -5615,7 +5582,7 @@ function renderRoster(){
         <div class="tf-field">
           <label>Work Type</label>
           <div class="wt-select-row" id="new-task-wt-row">
-            ${chooseTypeRowHtml()}
+            ${WORK_TYPES.map(wt=>`<div class="wt-opt ${newTaskDraft.workType===wt?'active':''}" data-val="${wt}" onclick="setDraftWorkType('${wt}')">${WT_LABEL[wt]}</div>`).join('')}
           </div>
         </div>
       </div>
@@ -5773,78 +5740,10 @@ function setDraftPriority(p){
     newTaskDraft.due = iso;
   }
 }
-/* ---- Choose Type: three short questions decide Hackwork / Proactive work / Eat your frog ---- */
-const CT_QUESTIONS = [
-  'Is this mainly routine or administrative work for something already in place?',
-  'Does this involve improving, developing or moving something forward?',
-  'Is this important enough that I should tackle it first, rather than put it off?'
-];
-let _ct = null; // {step: 1|2|3|'reconsider', a:[Q1,Q2,Q3 answers], thenAdd}
-function chooseTypeRowHtml(){
-  const wt = newTaskDraft.workType, chosen = !!wt && wt!=='Project';
-  return `<div class="wt-opt wt-choose ${chosen?'active':''}" id="new-task-choose-type" onclick="openChooseType()" title="${chosen?'Click to answer the three questions again':'Answer three quick questions to set the type'}">${chosen?escHtml(WT_LABEL[wt]||wt):'Choose Type'}</div>`
-       + `<div class="wt-opt wt-project ${wt==='Project'?'active':''}" data-val="Project" onclick="setDraftWorkType('Project')">${WT_LABEL.Project}</div>`;
-}
-function openChooseType(opts){
-  _ct = {step:1, a:[null,null,null], thenAdd:!!(opts && opts.thenAdd)};
-  renderChooseType();
-}
-function renderChooseType(){
-  const c = _ct; if(!c) return;
-  let body;
-  if(c.step==='reconsider'){
-    body = `<div class="ct-msg">This isn't routine or administrative work, but it doesn't improve or move anything forward either. Reconsider what the task really is, or go back and change an answer. You can also close this and set the type by hand from the Task List.</div>
-      <div class="ct-foot"><button class="btn btn-ghost btn-small" onclick="backChooseType()">← Back</button><button class="btn btn-ghost btn-small" onclick="cancelChooseType()">Cancel</button></div>`;
-  } else {
-    const i = c.step-1, picked = c.a[i];
-    const dots = [1,2,3].map(n=>`<span class="ct-dot ${n<c.step?'done':(n===c.step?'on':'')}"></span>`).join('');
-    body = `<div class="ct-progress">${dots}<span>Question ${c.step} of 3</span></div>
-      <div class="ct-q">${escHtml(CT_QUESTIONS[i])}</div>
-      <div class="ct-btn-row">
-        <button class="btn ${picked===true?'ct-picked':''}" onclick="answerChooseType(true)">Yes</button>
-        <button class="btn ${picked===false?'ct-picked':''}" onclick="answerChooseType(false)">No</button>
-      </div>
-      <div class="ct-foot">${c.step>1?'<button class="btn btn-ghost btn-small" onclick="backChooseType()">← Back</button>':'<span></span>'}<button class="btn btn-ghost btn-small" onclick="cancelChooseType()">Cancel</button></div>`;
-  }
-  document.getElementById('modal-root').innerHTML = `<div class="modal-back" onclick="if(event.target===this) cancelChooseType()"><div class="modal ct-modal"><h2>Choose Type</h2>${body}</div></div>`;
-}
-function answerChooseType(yes){
-  const c = _ct; if(!c || c.step==='reconsider') return;
-  c.a[c.step-1] = yes;
-  if(c.step===1){
-    if(yes){ finishChooseType('Hack'); return; }          // maintaining / administering = Hackwork, no more questions
-    c.a[1] = null; c.a[2] = null; c.step = 2;
-  } else if(c.step===2){
-    if(!yes){ c.a[2] = null; c.step = 'reconsider'; }      // neither maintenance nor proactive: nothing is assigned
-    else c.step = 3;
-  } else {
-    finishChooseType(yes ? 'Frog' : 'Proactive'); return;  // Eat your frog is the important/likely-to-be-avoided kind of Proactive work
-  }
-  renderChooseType();
-}
-function backChooseType(){
-  const c = _ct; if(!c) return;
-  if(c.step==='reconsider') c.step = 2; else if(c.step>1) c.step--;
-  renderChooseType();
-}
-function cancelChooseType(){ _ct = null; closeModal(); }
-function finishChooseType(wt){
-  const then = _ct && _ct.thenAdd;
-  _ct = null; closeModal();
-  setDraftWorkType(wt);
-  if(then) addTask();
-}
-document.addEventListener('keydown', e=>{ // Y / N answer, Backspace goes back — only while the Choose Type popup is open
-  if(!_ct || !document.querySelector('.ct-modal') || e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase();
-  if(k==='y') { e.preventDefault(); answerChooseType(true); }
-  else if(k==='n') { e.preventDefault(); answerChooseType(false); }
-  else if(k==='backspace') { e.preventDefault(); backChooseType(); }
-});
 function setDraftWorkType(wt){
   newTaskDraft.workType = wt;
   const row = document.getElementById('new-task-wt-row');
-  if(row) row.innerHTML = chooseTypeRowHtml();
+  if(row) row.querySelectorAll('.wt-opt').forEach(el=>el.classList.toggle('active', el.dataset.val===wt));
   renderProjectDraftBox(); // shows the subtasks box only for Project, hides it again for anything else
 }
 function projectDraftTotal(){
@@ -5922,7 +5821,7 @@ function addTask(){
   const time = parseInt(document.getElementById('new-task-time').value)||15;
   const multi = document.getElementById('new-task-multi').checked;
   const pri = newTaskDraft.priority;
-  const wt = newTaskDraft.workType || 'General'; // no type chosen = General
+  const wt = newTaskDraft.workType;
   if(!name) return;
   let subtasks = null;
   if(wt==='Project'){
@@ -5971,7 +5870,7 @@ function buildTaskTemplateWorkbook(XLSX){
     ['Column','Allowed values'],
     ['Name','Required - the task description'],
     ['Category', CATS.map(c=>CAT_LABEL[c]).join(', ')],
-    ['Work Type','Hack, Proactive, Frog (Eat your frog), General'],
+    ['Work Type','Hack, Proactive, General'],
     ['Priority','A, B, C, D'],
     ['Time','Minutes (e.g. 30)'],
     [],
@@ -6105,7 +6004,7 @@ function finalizeAddTask(data){
   if(data.wt==='Project' && data.subtasks) newTask.subtasks = data.subtasks;
   state.tasks.push(newTask);
   state._searchTerm = '';
-  newTaskDraft = {time:data.time, priority:data.pri, category:data.cat, workType:null, multiStep:false, due:data.due, subtasks:[]}; // each new task gets its own Choose Type
+  newTaskDraft = {time:data.time, priority:data.pri, category:data.cat, workType:data.wt, multiStep:false, due:data.due, subtasks:[]};
   saveState(); renderRoster();
   showToast(data.pri==='U' ? 'Very urgent task added — due today' : 'Task added to list');
 }
@@ -6975,7 +6874,7 @@ function overlayCyclePriority(){
 }
 function overlayCycleWorkType(){
   const d = overlayEnsureDraft();
-  const order = ['Hack','Proactive','Frog','General'];
+  const order = ['Hack','Proactive','General'];
   d.workType = order[(order.indexOf(d.workType)+1)%order.length];
   renderOverlay();
 }
@@ -7746,6 +7645,9 @@ function openSettingsModal(){
       <p class="assumption-note">Pulls today's (or whichever day you're currently viewing) Outlook items in again — handy if you've deleted one by mistake and want it back. Won't duplicate anything already on the schedule.</p>
       <div class="field-row" style="margin-top:16px;"><label>Field Ledger — Evening Schedule Sync</label></div>
       <div class="field-row"><label>Field Ledger Repo (e.g. yourname/Field-Ledger)</label><input id="settings-fieldledger-repo" value="${escAttr(state.settings.fieldLedgerRepo||'')}" placeholder="yourname/Field-Ledger" onchange="state.settings.fieldLedgerRepo=this.value.trim();saveState();"/></div>
+      <div class="field-row"><label>GitHub token for the shared mission statement</label><input id="settings-fieldledger-token" type="password" autocomplete="off" value="${escAttr(opsFlToken())}" placeholder="The same token Field Ledger uses" onchange="try{localStorage.setItem(OPS_FL_TOKEN_KEY,this.value.trim())}catch(e){}"/></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 8px;"><button class="btn btn-small" type="button" onclick="testMissionLink()">Test mission link</button><span id="mission-link-status" style="font-size:12px;"></span></div>
+      <p class="assumption-note">Links the daily mission statement with Field Ledger: complete it in either app and the other one lets you straight in. Kept only on this device, never in your exported data.</p>
       <p class="assumption-note">Reads <code>field-ledger-progress.json</code> from that repo and pulls that day's 20:00–21:00 evening items into the Daily Sitrep. Checks automatically at 12:00, 14:00, 16:00, 18:00, and 20:00 each day (only while the app is open) — or pull the latest version manually any time below.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-small" style="background:var(--fieldledger);color:#fff;" onclick="closeModal();syncFieldLedgerEvening(currentDateForDaily()||todayISO());">🔄 Sync Evening Now</button>
@@ -7921,6 +7823,8 @@ function saveSettings(){
   if(supabaseKeyEl) state.settings.supabaseAnonKey = supabaseKeyEl.value.trim();
   const flRepoEl = document.getElementById('settings-fieldledger-repo');
   if(flRepoEl) state.settings.fieldLedgerRepo = flRepoEl.value.trim();
+  const flTokEl = document.getElementById('settings-fieldledger-token');
+  if(flTokEl){ try{ localStorage.setItem(OPS_FL_TOKEN_KEY, flTokEl.value.trim()); }catch(e){} }
   captureReminderEdits();
   saveState(); closeModal();
 }
@@ -8077,9 +7981,120 @@ function setMissionInert(on){
   });
 }
 function checkMissionGate(){
-  if(document.getElementById('mission-gate')) return; // already showing
+  // Gate already up (e.g. the app was left open overnight): keep checking whether Field Ledger has it done.
+  if(document.getElementById('mission-gate')){ if(!document.hidden) checkSharedMission(); return; }
   if(!missionGateNeeded()) return;
   showMissionGate();
+  checkSharedMission();   // already sworn in Field Ledger today? then let you straight in
+}
+
+/* ================= SHARED MISSION STATEMENT (with Field Ledger) =================
+   Both apps read and write mission.json in the Field Ledger repo:
+   { date:'YYYY-MM-DD', at:<ms>, device:'phone'|'laptop', app:'Field Ledger'|'Ops Scheduler' }
+   Reading works without a token on a public repo; writing needs the GitHub token from Settings. */
+const OPS_FL_TOKEN_KEY = 'ops_fl_gh_token';
+function opsFlToken(){ try{ return localStorage.getItem(OPS_FL_TOKEN_KEY) || ''; }catch(e){ return ''; } }
+function opsDeviceName(){ return (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 700)) ? 'phone' : 'laptop'; }
+function sharedMissionApiUrl(repo){ return `https://api.github.com/repos/${repo}/contents/mission.json`; }
+let sharedMissionSha = null;
+async function readSharedMissionFile(){
+  const repo = normalizeRepoString(state.settings.fieldLedgerRepo);
+  if(!repo) return null;
+  const tok = opsFlToken();
+  for(let attempt=0; attempt<3; attempt++){   // a phone waking up often has no network for a second or two
+    try{
+      if(tok){
+        const r = await fetch(sharedMissionApiUrl(repo), {headers:{Accept:'application/vnd.github+json', Authorization:'Bearer '+tok}, cache:'no-store'});
+        if(r.status === 404){ sharedMissionSha = null; return null; }
+        if(!r.ok) throw new Error('HTTP '+r.status);
+        const j = await r.json();
+        sharedMissionSha = j.sha || null;
+        return JSON.parse(decodeURIComponent(escape(atob((j.content||'').replace(/\n/g,'')))));
+      }
+      for(const br of ['main','master']){
+        const r = await fetch(`https://raw.githubusercontent.com/${repo}/${br}/mission.json?t=${Date.now()}`, {cache:'no-store'});
+        if(r.ok) return await r.json();
+      }
+      return null;
+    }catch(e){ await new Promise(r=> setTimeout(r, 1500)); }
+  }
+  return null;
+}
+async function checkSharedMission(){
+  if(window._sharedMissionChecking) return;
+  window._sharedMissionChecking = true;
+  try{
+    const m = await readSharedMissionFile();
+    if(!m || m.date !== todayISO() || !missionGateNeeded()) return;
+    state.settings.lastMissionDate = todayISO();
+    state.settings.lastMissionSource = m;
+    saveState();
+    const gate = document.getElementById('mission-gate');
+    const box = gate ? gate.querySelector('.mission-box') : null;
+    if(!gate || !box){ if(gate) gate.remove(); setMissionInert(false); return; }
+    const t = new Date(m.at || Date.now()), hm = String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+    box.classList.add('mission-box-done');
+    box.innerHTML = `<div class="mission-tick-wrap"><svg class="mission-tick" viewBox="0 0 52 52" aria-hidden="true"><circle class="mission-tick-circle" cx="26" cy="26" r="23" fill="none"/><path class="mission-tick-check" fill="none" d="M14 27 l8 8 l16 -17"/></svg><div class="mission-done-text">Already completed in ${escHtml(m.app||'Field Ledger')} at ${hm}${m.device ? ' on your '+escHtml(m.device) : ''}</div></div>`;
+    setTimeout(()=>{ gate.classList.add('mission-gate-out'); }, 1900);
+    setTimeout(()=>{ gate.remove(); setMissionInert(false); }, 2200);
+  } finally { window._sharedMissionChecking = false; }
+}
+const OPS_MISSION_PENDING_KEY = 'ops_mission_share_pending';
+async function shareMissionWithFieldLedger(){
+  const repo = normalizeRepoString(state.settings.fieldLedgerRepo), tok = opsFlToken();
+  if(!repo || !tok) return;
+  const headers = {Accept:'application/vnd.github+json', Authorization:'Bearer '+tok};
+  let rec = null; try{ rec = JSON.parse(localStorage.getItem(OPS_MISSION_PENDING_KEY) || 'null'); }catch(e){}
+  if(!rec || rec.date !== todayISO()) rec = { date: todayISO(), at: Date.now(), device: opsDeviceName(), app: 'Ops Scheduler' };
+  try{ localStorage.setItem(OPS_MISSION_PENDING_KEY, JSON.stringify(rec)); }catch(e){}
+  const put = sha=>{
+    const body = { message:'Mission statement completed (Ops Scheduler)', content: btoa(unescape(encodeURIComponent(JSON.stringify(rec)))) };
+    if(sha) body.sha = sha;
+    // keepalive: the save still goes through if you switch straight to Field Ledger
+    return fetch(sharedMissionApiUrl(repo), {method:'PUT', keepalive:true, headers:{...headers, 'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  };
+  try{
+    let p = await put(sharedMissionSha);
+    if(!p.ok){
+      const g = await fetch(sharedMissionApiUrl(repo), {headers, cache:'no-store'});
+      sharedMissionSha = g.ok ? (await g.json()).sha : null;
+      p = await put(sharedMissionSha);
+    }
+    if(p.ok){
+      try{ sharedMissionSha = (await p.json()).content.sha; }catch(e){}
+      try{ localStorage.removeItem(OPS_MISSION_PENDING_KEY); }catch(e){}
+    } else console.warn('Could not share the mission statement with Field Ledger (HTTP '+p.status+')');
+  }catch(e){ console.warn('Could not share the mission statement with Field Ledger', e); }
+}
+function retryPendingMissionShare(){
+  let rec = null; try{ rec = JSON.parse(localStorage.getItem(OPS_MISSION_PENDING_KEY) || 'null'); }catch(e){}
+  if(!rec) return;
+  if(rec.date !== todayISO()){ try{ localStorage.removeItem(OPS_MISSION_PENDING_KEY); }catch(e){} return; }
+  shareMissionWithFieldLedger();
+}
+// Settings: check the link with Field Ledger and say plainly what's wrong, if anything.
+async function testMissionLink(){
+  const out = document.getElementById('mission-link-status'); if(!out) return;
+  const repoEl = document.getElementById('settings-fieldledger-repo'), tokEl = document.getElementById('settings-fieldledger-token');
+  const repo = normalizeRepoString(repoEl ? repoEl.value : state.settings.fieldLedgerRepo), tok = (tokEl ? tokEl.value : opsFlToken()).trim();
+  const say = (t, ok)=>{ out.textContent = t; out.style.color = ok ? 'var(--ok, #3fb950)' : 'var(--danger, #e5534b)'; };
+  if(!repo) return say('Fill in the Field Ledger repo first (e.g. yourname/Field-Ledger).');
+  if(!tok) return say('No GitHub token saved on this device — paste the same token Field Ledger uses.');
+  say('Checking…', true); out.style.color = '';
+  try{
+    const h = {Accept:'application/vnd.github+json', Authorization:'Bearer '+tok};
+    const r = await fetch(`https://api.github.com/repos/${repo}`, {headers:h, cache:'no-store'});
+    if(r.status === 401) return say('GitHub rejected the token (expired or mistyped). Make a new one and paste it in.');
+    if(r.status === 404) return say(`Can't find ${repo} with this token. Check the repo name, and that the token has access to it.`);
+    if(!r.ok) return say('GitHub answered with an error ('+r.status+'). Try again in a minute.');
+    const info = await r.json();
+    if(info.permissions && info.permissions.push === false) return say('The token can read the repo but not save to it — it needs Contents: Read and write.');
+    const m = await fetch(sharedMissionApiUrl(repo), {headers:h, cache:'no-store'});
+    if(m.status === 404) return say('Link working ✓ — no mission statement recorded yet. It will appear after you next complete one.', true);
+    const j = await m.json(); const rec = JSON.parse(decodeURIComponent(escape(atob((j.content||'').replace(/\n/g,'')))));
+    const t = new Date(rec.at||0), hm = String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+    say(`Link working ✓ — last mission statement: ${rec.date === todayISO() ? 'today' : fmtDMY(rec.date)} at ${hm} in ${rec.app||'?'} on your ${rec.device||'device'}.`, true);
+  }catch(e){ say('Couldn\'t reach GitHub — check your connection and try again.'); }
 }
 function showMissionGate(){
   const lines = missionLines();
@@ -8287,6 +8302,7 @@ function completeMissionLine(i, lines){
 function finishMission(){
   state.settings.lastMissionDate = todayISO();
   saveState();
+  shareMissionWithFieldLedger();
   const gate = document.getElementById('mission-gate');
   const box = gate ? gate.querySelector('.mission-box') : null;
   if(!gate || !box){ if(gate) gate.remove(); setMissionInert(false); return; }
@@ -8314,6 +8330,10 @@ async function init(){
   setInterval(()=>{ renderClock(); renderOverlay(); checkReminder(); checkWeeklyPlanReminder(); checkFieldLedgerScheduledSync(); checkNextDayPlanStatus(); checkMissionGate(); }, 15000);
   renderClock(); renderOverlay(); checkReminder(); checkWeeklyPlanReminder(); checkFieldLedgerScheduledSync();
   checkMissionGate(); // first look of the day
+  window.addEventListener('focus', checkMissionGate);
+  window.addEventListener('online', ()=>{ checkMissionGate(); retryPendingMissionShare(); });
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) retryPendingMissionShare(); });
+  setTimeout(retryPendingMissionShare, 4000);
 }
 document.addEventListener('DOMContentLoaded', init);
 
